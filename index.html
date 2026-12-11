@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusNote｜学内限定 講義レビュー＆教科書フリマ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-24">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">CN</div>
+      <div>
+        <h1 class="font-bold text-base leading-tight text-slate-900">CampusNote</h1>
+        <p class="text-[10px] text-slate-500">学内限定・履修＆教科書コミュニティ</p>
+      </div>
+    </div>
+    <button id="authBadge" onclick="openAuthModal()" class="text-xs font-medium px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+      未認証（ゲスト）
+    </button>
+  </header>
+
+  <!-- 新生活・学生特典バナー（常設アフィリエイト導線） -->
+  <div class="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-4 py-2.5 flex items-center justify-between">
+    <div class="text-xs">
+      <span class="bg-amber-400 text-slate-900 font-bold px-1.5 py-0.5 rounded text-[10px] mr-1">学生限定</span>
+      春の履修・新生活応援！楽天学割＆無料クレカ特典まとめ
+    </div>
+    <button onclick="openBenefitModal('banner')" class="text-xs font-bold underline shrink-0 ml-2">詳細を見る →</button>
+  </div>
+
+  <!-- メインコンテンツ領域 -->
+  <main class="max-w-md mx-auto px-4 pt-4">
+
+    <!-- タブ1：講義レビュー -->
+    <section id="tab-reviews" class="space-y-4">
+      <div class="flex gap-2">
+        <input id="reviewSearch" type="text" placeholder="講義名・教授名で検索（例：認知心理学）" oninput="renderReviews()"
+          class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        <button onclick="openReviewModal()" class="bg-indigo-600 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shrink-0 shadow-sm">
+          ＋ 投稿
+        </button>
+      </div>
+
+      <!-- 学部フィルター -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="facultyFilters">
+        <button onclick="setFaculty('すべて')" class="faculty-btn active bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full shrink-0">すべて</button>
+        <button onclick="setFaculty('社会学部')" class="faculty-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full shrink-0">社会学部</button>
+        <button onclick="setFaculty('経済・商学部')" class="faculty-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full shrink-0">経済・商学部</button>
+        <button onclick="setFaculty('情報・理工学部')" class="faculty-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full shrink-0">情報・理工学部</button>
+        <button onclick="setFaculty('共通教育')" class="faculty-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full shrink-0">共通教育</button>
+      </div>
+
+      <!-- レビュー一覧 -->
+      <div id="reviewList" class="space-y-3"></div>
+    </section>
+
+    <!-- タブ2：教科書フリマ -->
+    <section id="tab-books" class="hidden space-y-4">
+      <div class="flex gap-2">
+        <input id="bookSearch" type="text" placeholder="教科書名・講義名で検索" oninput="renderBooks()"
+          class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        <button onclick="openBookModal()" class="bg-emerald-600 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shrink-0 shadow-sm">
+          ＋ 出品
+        </button>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+        💡 決済手数料0円！チャットで日時を決めて<strong>学内手渡し</strong>で取引します。
+      </div>
+
+      <!-- 教科書一覧 -->
+      <div id="bookList" class="grid grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- タブ3：取引チャット -->
+    <section id="tab-chats" class="hidden space-y-4">
+      <h2 class="font-bold text-sm text-slate-700">進行中の受け渡しチャット</h2>
+      <div id="chatList" class="space-y-2.5"></div>
+
+      <!-- 個別チャット画面 -->
+      <div id="chatRoom" class="hidden bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div class="bg-slate-100 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <p id="chatBookTitle" class="font-bold text-xs text-slate-900"></p>
+            <p id="chatPartner" class="text-[11px] text-slate-500"></p>
+          </div>
+          <button id="completeDealBtn" onclick="completeDeal()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            受け渡し完了
+          </button>
+        </div>
+        <div id="chatMessages" class="p-3.5 h-60 overflow-y-auto space-y-2.5 bg-slate-50 text-xs"></div>
+        <div class="p-2.5 bg-white border-t border-slate-200 flex gap-2">
+          <input id="chatInput" type="text" placeholder="例：明日12:30に図書館前でどうですか？"
+            class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          <button onclick="sendChatMessage()" class="bg-indigo-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl">送信</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- タブ4：マイページ・特典 -->
+    <section id="tab-mypage" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500">ログインステータス</p>
+            <p id="mypageEmail" class="font-bold text-sm text-slate-900 mt-0.5">未認証（大学メール未登録）</p>
+          </div>
+          <button onclick="openAuthModal()" class="text-xs bg-indigo-50 text-indigo-700 font-bold px-3 py-1.5 rounded-lg">認証設定</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-center">
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <p class="text-[11px] text-slate-500">投稿レビュー数</p>
+            <p id="statReviews" class="font-bold text-lg text-indigo-600">0</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5">
+            <p class="text-[11px] text-slate-500">出品・取引数</p>
+            <p id="statBooks" class="font-bold text-lg text-emerald-600">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 学生向け厳選アフィリエイトカード枠 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <h3 class="font-bold text-sm text-slate-900">🎁 大学生向けお得キャンペーン一覧</h3>
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
+            <div>
+              <p class="font-bold text-indigo-950">三井住友カード（NL）学生ポイント</p>
+              <p class="text-indigo-700 text-[11px] mt-0.5">対象サブスク・携帯料金が最大10%還元</p>
+            </div>
+            <a href="#affiliate-smbc" onclick="alert('ここにA8.net等のアフィリエイトリンクを設定します'); return false;"
+              class="bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-lg shrink-0">詳細</a>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-between">
+            <div>
+              <p class="font-bold text-emerald-950">Prime Student（6ヶ月無料体験）</p>
+              <p class="text-emerald-700 text-[11px] mt-0.5">対象書籍10%ポイント還元＆お急ぎ便無料</p>
+            </div>
+            <a href="#affiliate-prime" onclick="alert('ここにAmazonアソシエイト等のリンクを設定します'); return false;"
+              class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg shrink-0">詳細</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30">
+    <div class="max-w-md mx-auto grid grid-cols-4 text-center py-2 text-[11px] font-medium">
+      <button onclick="switchTab('reviews')" id="nav-reviews" class="text-indigo-600 font-bold flex flex-col items-center gap-0.5">
+        <span class="text-base">📝</span><span>講義レビュー</span>
+      </button>
+      <button onclick="switchTab('books')" id="nav-books" class="text-slate-500 flex flex-col items-center gap-0.5">
+        <span class="text-base">📚</span><span>教科書フリマ</span>
+      </button>
+      <button onclick="switchTab('chats')" id="nav-chats" class="text-slate-500 flex flex-col items-center gap-0.5">
+        <span class="text-base">💬</span><span>取引チャット</span>
+      </button>
+      <button onclick="switchTab('mypage')" id="nav-mypage" class="text-slate-500 flex flex-col items-center gap-0.5">
+        <span class="text-base">🎓</span><span>マイページ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- モーダル1：大学メール認証 -->
+  <div id="authModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="font-bold text-base">大学メールアドレス認証</h3>
+      <p class="text-xs text-slate-600">学内限定コミュニティの安全性を保つため、<code class="bg-slate-100 px-1 rounded">.ac.jp</code> ドメインの大学メールを入力してください。</p>
+      <input id="emailInput" type="email" placeholder="例：s123456@std.univ.ac.jp"
+        class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal('authModal')" class="px-4 py-2 text-xs text-slate-500">閉じる</button>
+        <button onclick="verifyEmail()" class="bg-indigo-600 text-white font-bold text-xs px-4 py-2 rounded-xl">認証する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル2：講義レビュー投稿 -->
+  <div id="reviewModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-bold text-base">講義レビューを投稿</h3>
+      <input id="revTitle" type="text" placeholder="講義名（必須）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="revProf" type="text" placeholder="担当教員名" class="border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <select id="revFaculty" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+          <option value="社会学部">社会学部</option>
+          <option value="経済・商学部">経済・商学部</option>
+          <option value="情報・理工学部">情報・理工学部</option>
+          <option value="共通教育">共通教育</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-xs">
+        <select id="revEasy" class="border border-slate-300 rounded-xl px-2 py-2 bg-white">
+          <option value="5">楽単度 ★★★★★</option>
+          <option value="4">楽単度 ★★★★☆</option>
+          <option value="3">楽単度 ★★★☆☆</option>
+          <option value="2">楽単度 ★★☆☆☆</option>
+          <option value="1">楽単度 ★☆☆☆☆</option>
+        </select>
+        <select id="revAttend" class="border border-slate-300 rounded-xl px-2 py-2 bg-white">
+          <option value="出席なし">出席なし</option>
+          <option value="Web出席">Web出席</option>
+          <option value="毎回点呼">毎回点呼</option>
+        </select>
+        <select id="revExam" class="border border-slate-300 rounded-xl px-2 py-2 bg-white">
+          <option value="レポートのみ">レポートのみ</option>
+          <option value="期末テスト">期末テスト</option>
+          <option value="テスト+レポ">テスト+レポ</option>
+        </select>
+      </div>
+      <textarea id="revComment" rows="3" placeholder="テストの傾向、持ち込み可否、教科書の必要度など"
+        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
+      <div class="flex gap-2 justify-end pt-1">
+        <button onclick="closeModal('reviewModal')" class="px-4 py-2 text-xs text-slate-500">キャンセル</button>
+        <button onclick="submitReview()" class="bg-indigo-600 text-white font-bold text-xs px-4 py-2 rounded-xl">投稿する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル3：教科書出品 -->
+  <div id="bookModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-bold text-base">教科書を出品する</h3>
+      <input id="bookTitle" type="text" placeholder="教科書名（必須）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <input id="bookCourse" type="text" placeholder="使用講義名（例：ミクロ経済学入門）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="bookPrice" type="number" placeholder="希望価格（円）" class="border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <select id="bookCondition" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+          <option value="書き込みなし">書き込みなし</option>
+          <option value="一部マーカーあり">一部マーカーあり</option>
+          <option value="使用感あり">使用感あり</option>
+        </select>
+      </div>
+      <input id="bookPlace" type="text" placeholder="希望受け渡し場所（例：本館1Fロビー）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <div class="flex gap-2 justify-end pt-1">
+        <button onclick="closeModal('bookModal')" class="px-4 py-2 text-xs text-slate-500">キャンセル</button>
+        <button onclick="submitBook()" class="bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-xl">出品する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル4：取引完了後の学生特典モーダル（収益化コア導線） -->
+  <div id="benefitModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 relative">
+      <div class="text-center space-y-1">
+        <span id="benefitBadge" class="inline-block bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+          🎉 取引完了おめでとうございます！
+        </span>
+        <h3 class="font-bold text-base text-slate-900 pt-1">浮いた教科書代をさらに増やそう！</h3>
+        <p class="text-xs text-slate-500">大学生限定・無料で使えるお得特典ピックアップ</p>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div class="border border-indigo-200 bg-indigo-50/70 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-indigo-950">① 三井住友カード（NL）</span>
+            <span class="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded font-bold">年会費永年無料</span>
+          </div>
+          <p class="text-slate-600 text-[11px]">コンビニ・飲食店で最大7%還元＋学生ポイント特典付き。</p>
+          <a href="#aff-1" onclick="alert('A8.net等のアフィリエイトURLへ遷移'); return false;"
+            class="block text-center bg-indigo-600 text-white font-bold py-2 rounded-lg mt-1">特典詳細をチェックする</a>
+        </div>
+
+        <div class="border border-amber-200 bg-amber-50/70 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-amber-950">② Amazon Prime Student</span>
+            <span class="bg-amber-500 text-white text-[10px] px-2 py-0.5 rounded font-bold">6ヶ月無料</span>
+          </div>
+          <p class="text-slate-600 text-[11px]">新品の専門書も10%ポイント還元。動画見放題もセット。</p>
+          <a href="#aff-2" onclick="alert('AmazonアソシエイトURLへ遷移'); return false;"
+            class="block text-center bg-amber-500 text-white font-bold py-2 rounded-lg mt-1">無料で試してみる</a>
+        </div>
+      </div>
+
+      <button onclick="closeModal('benefitModal')" class="w-full text-center text-xs text-slate-400 py-1">閉じる</button>
+    </div>
+  </div>
+
+  <script>
+    // 初期サンプルデータ
+    const defaultReviews = [
+      { id: 1, title: "認知心理学概論", prof: "佐藤 健一", faculty: "社会学部", easy: 5, attend: "Web出席", exam: "レポートのみ", comment: "毎回のリアクションペーパーを期限内に出せばほぼ単位が来ます。期末レポートは2,000字程度でテーマ自由。" },
+      { id: 2, title: "ゲーム理論入門", prof: "高橋 誠", faculty: "経済・商学部", easy: 3, attend: "出席なし", exam: "期末テスト", comment: "テスト100%評価。過去問とレジュメの練習問題を解けるようにしておけばA評価は狙える。教科書は不要。" },
+      { id: 3, title: "メディア文化論", prof: "鈴木 美咲", faculty: "共通教育", easy: 4, attend: "毎回点呼", exam: "テスト+レポ", comment: "グループワークが少しあるが雰囲気は緩め。中間レポートと期末の持ち込み可テスト。" }
+    ];
+
+    const defaultBooks = [
+      { id: 101, title: "グラフィック認知心理学", course: "認知心理学概論", price: 900, condition: "書き込みなし", place: "図書館1Fホール", seller: "3年・社会学部" },
+      { id: 102, title: "入門 ゲーム理論と情報の経済学", course: "ゲーム理論入門", price: 1100, condition: "一部マーカーあり", place: "生協食堂前", seller: "2年・経済学部" }
+    ];
+
+    let reviews = JSON.parse(localStorage.getItem('cn_reviews')) || defaultReviews;
+    let books = JSON.parse(localStorage.getItem('cn_books')) || defaultBooks;
+    let chats = JSON.parse(localStorage.getItem('cn_chats')) || [];
+    let userEmail = localStorage.getItem('cn_email') || '';
+    let selectedFaculty = 'すべて';
+    let activeChatId = null;
+
+    function saveAll() {
+      localStorage.setItem('cn_reviews', JSON.stringify(reviews));
+      localStorage.setItem('cn_books', JSON.stringify(books));
+      localStorage.setItem('cn_chats', JSON.stringify(chats));
+      updateStats();
+    }
+
+    function updateStats() {
+      document.getElementById('statReviews').textContent = reviews.length;
+      document.getElementById('statBooks').textContent = books.length;
+      if (userEmail) {
+        document.getElementById('authBadge').textContent = '✓ 学内認証済';
+        document.getElementById('authBadge').className = 'text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        document.getElementById('mypageEmail').textContent = userEmail;
+      }
+    }
+
+    function switchTab(tab) {
+      ['reviews', 'books', 'chats', 'mypage'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById('nav-' + t);
+        nav.className = (t === tab)
+          ? 'text-indigo-600 font-bold flex flex-col items-center gap-0.5'
+          : 'text-slate-500 flex flex-col items-center gap-0.5';
+      });
+      if (tab === 'chats') renderChatList();
+    }
+
+    function setFaculty(fac) {
+      selectedFaculty = fac;
+      document.querySelectorAll('.faculty-btn').forEach(btn => {
+        const isTarget = btn.textContent === fac;
+        btn.className = isTarget
+          ? 'faculty-btn bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full shrink-0'
+          : 'faculty-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full shrink-0';
+      });
+      renderReviews();
+    }
+
+    function renderReviews() {
+      const q = document.getElementById('reviewSearch').value.toLowerCase();
+      const filtered = reviews.filter(r => {
+        const matchFac = selectedFaculty === 'すべて' || r.faculty === selectedFaculty;
+        const matchQ = r.title.toLowerCase().includes(q) || r.prof.toLowerCase().includes(q);
+        return matchFac && matchQ;
+      });
+
+      const list = document.getElementById('reviewList');
+      list.innerHTML = filtered.map(r => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-xs">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${r.faculty}</span>
+              <h3 class="font-bold text-sm text-slate-900 mt-1">${r.title}</h3>
+              <p class="text-xs text-slate-500">担当：${r.prof || '未記入'}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-[10px] text-slate-400">楽単度</p>
+              <p class="text-amber-500 font-bold text-xs">${'★'.repeat(r.easy)}${'☆'.repeat(5 - r.easy)}</p>
+            </div>
+          </div>
+          <div class="flex gap-1.5 text-[11px]">
+            <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${r.attend}</span>
+            <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${r.exam}</span>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed pt-1 border-t border-slate-100">${r.comment}</p>
+        </div>
+      `).join('') || '<p class="text-center text-xs text-slate-400 py-8">該当する講義レビューがありません</p>';
+    }
+
+    function renderBooks() {
+      const q = document.getElementById('bookSearch').value.toLowerCase();
+      const filtered = books.filter(b => b.title.toLowerCase().includes(q) || b.course.toLowerCase().includes(q));
+
+      document.getElementById('bookList').innerHTML = filtered.map(b => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col justify-between space-y-2.5">
+          <div>
+            <div class="h-24 bg-slate-100 rounded-xl flex items-center justify-center text-3xl mb-2">📘</div>
+            <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-1.5 py-0.5 rounded">${b.condition}</span>
+            <h3 class="font-bold text-xs text-slate-900 mt-1 line-clamp-2">${b.title}</h3>
+            <p class="text-[10px] text-slate-500 mt-0.5">講義：${b.course}</p>
+            <p class="text-[10px] text-slate-500">場所：${b.place}</p>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <span class="font-bold text-sm text-slate-900">¥${Number(b.price).toLocaleString()}</span>
+            <button onclick="startChat(${b.id})" class="bg-indigo-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">
+              取引希望
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startChat(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (!book) return;
+      let chat = chats.find(c => c.bookId === bookId);
+      if (!chat) {
+        chat = {
+          id: Date.now(),
+          bookId: book.id,
+          bookTitle: book.title,
+          partner: book.seller || '学内出品者',
+          completed: false,
+          messages: [
+            { sender: 'them', text: `出品ありがとうございます！希望受け渡し場所は「${book.place}」です。ご希望の日時はありますか？` }
+          ]
+        };
+        chats.unshift(chat);
+        saveAll();
+      }
+      switchTab('chats');
+      openChatRoom(chat.id);
+    }
+
+    function renderChatList() {
+      const container = document.getElementById('chatList');
+      if (chats.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 bg-white border border-slate-200 rounded-2xl p-6 text-center">進行中の取引チャットはありません。「教科書フリマ」から取引希望を押すと開始できます。</p>';
+        return;
+      }
+      container.innerHTML = chats.map(c => `
+        <button onclick="openChatRoom(${c.id})" class="w-full text-left bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-xs text-slate-900">${c.bookTitle}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${c.partner}</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-1 rounded ${c.completed ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}">
+            ${c.completed ? '取引完了' : '調整中'}
+          </span>
+        </button>
+      `).join('');
+    }
+
+    function openChatRoom(chatId) {
+      activeChatId = chatId;
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      document.getElementById('chatRoom').classList.remove('hidden');
+      document.getElementById('chatBookTitle').textContent = chat.bookTitle;
+      document.getElementById('chatPartner').textContent = `相手：${chat.partner}`;
+      const btn = document.getElementById('completeDealBtn');
+      btn.textContent = chat.completed ? '完了済' : '受け渡し完了';
+      btn.disabled = chat.completed;
+      btn.className = chat.completed
+        ? 'bg-slate-300 text-white text-xs font-bold px-3 py-1.5 rounded-lg'
+        : 'bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg';
+
+      document.getElementById('chatMessages').innerHTML = chat.messages.map(m => `
+        <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[80%] px-3 py-2 rounded-xl ${m.sender === 'me' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}">
+            ${m.text}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !activeChatId) return;
+      const chat = chats.find(c => c.id === activeChatId);
+      chat.messages.push({ sender: 'me', text });
+      input.value = '';
+      saveAll();
+      openChatRoom(activeChatId);
+
+      // デモ用自動返信
+      setTimeout(() => {
+        chat.messages.push({ sender: 'them', text: '了解です！その時間・場所でよろしくお願いします！' });
+        saveAll();
+        openChatRoom(activeChatId);
+      }, 600);
+    }
+
+    function completeDeal() {
+      const chat = chats.find(c => c.id === activeChatId);
+      if (!chat) return;
+      chat.completed = true;
+      chat.messages.push({ sender: 'them', text: '受け渡しありがとうございました！また機会があればよろしくお願いします。' });
+      saveAll();
+      renderChatList();
+      openChatRoom(activeChatId);
+      openBenefitModal('deal');
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function openReviewModal() { document.getElementById('reviewModal').classList.remove('hidden'); }
+    function openBookModal() { document.getElementById('bookModal').classList.remove('hidden'); }
+    function openBenefitModal(source) {
+      document.getElementById('benefitBadge').textContent = source === 'deal'
+        ? '🎉 受け渡し完了おめでとうございます！'
+        : '🎓 大学生限定・新生活応援キャンペーン';
+      document.getElementById('benefitModal').classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function verifyEmail() {
+      const val = document.getElementById('emailInput').value.trim();
+      if (!val.includes('@')) return alert('有効なメールアドレスを入力してください');
+      userEmail = val;
+      localStorage.setItem('cn_email', userEmail);
+      updateStats();
+      closeModal('authModal');
+    }
+
+    function submitReview() {
+      const title = document.getElementById('revTitle').value.trim();
+      const comment = document.getElementById('revComment').value.trim();
+      if (!title || !comment) return alert('講義名とコメントを入力してください');
+      reviews.unshift({
+        id: Date.now(),
+        title,
+        prof: document.getElementById('revProf').value.trim(),
+        faculty: document.getElementById('revFaculty').value,
+        easy: Number(document.getElementById('revEasy').value),
+        attend: document.getElementById('revAttend').value,
+        exam: document.getElementById('revExam').value,
+        comment
+      });
+      saveAll();
+      renderReviews();
+      closeModal('reviewModal');
+      document.getElementById('revTitle').value = '';
+      document.getElementById('revProf').value = '';
+      document.getElementById('revComment').value = '';
+    }
+
+    function submitBook() {
+      const title = document.getElementById('bookTitle').value.trim();
+      const price = document.getElementById('bookPrice').value.trim();
+      if (!title || !price) return alert('教科書名と価格を入力してください');
+      books.unshift({
+        id: Date.now(),
+        title,
+        course: document.getElementById('bookCourse').value.trim() || '未設定',
+        price: Number(price),
+        condition: document.getElementById('bookCondition').value,
+        place: document.getElementById('bookPlace').value.trim() || '学内相談',
+        seller: userEmail ? userEmail.split('@')[0] : '学内ユーザー'
+      });
+      saveAll();
+      renderBooks();
+      closeModal('bookModal');
+      document.getElementById('bookTitle').value = '';
+      document.getElementById('bookCourse').value = '';
+      document.getElementById('bookPrice').value = '';
+      document.getElementById('bookPlace').value = '';
+    }
+
+    // 初期描画
+    updateStats();
+    renderReviews();
+    renderBooks();
+  </script>
+</body>
+</html>
